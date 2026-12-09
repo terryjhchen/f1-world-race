@@ -100,6 +100,16 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red);touch-action:pa
 .res .p{font-size:24px;font-weight:900;font-style:italic;text-align:center}
 .res .n{font-weight:700;line-height:1.15}.res .n small{display:block;color:var(--dim);font-weight:400;font-size:13px}
 .res .tm{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap;text-align:right}
+#wheelPick[hidden]{display:none}
+#wheelPick{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+#wheelPick .head{display:flex;align-items:center;gap:12px}
+#wheelPick .head svg{width:86px;height:86px;flex:none}
+.swatches{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.sw{background:#0e1014;border:2px solid var(--line);border-radius:12px;padding:6px 2px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:var(--dim);min-height:44px}
+.sw svg{width:100%;max-width:52px;aspect-ratio:1}
+.sw.sel{border-color:var(--gold);color:#fff;background:#221f14}
+#go.auto{background:radial-gradient(circle at 40% 35%,#7cc4ff,#2f80ed 60%,#174a96);box-shadow:0 6px 0 #0d2d5c,0 0 0 4px #000,0 0 24px #2f80ed55;font-size:calc(var(--gosz) * .22)}
+.toggle.off{opacity:.4}
 #rotateTip{font-size:13px;color:var(--dim);text-align:center}
 </style>
 </head>
@@ -109,7 +119,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red);touch-action:pa
 <section class="screen on" id="sTitle"><div class="wrap">
   <div class="kerb"></div>
   <h1>F1 <b>WORLD</b> RACE</h1>
-  <p class="lead">Five drivers. Eleven countries. One trip around the world and back to the starting line in the United States. First one home wins.</p>
+  <p class="lead">Five drivers. Twenty countries. One trip around the world and back to the starting line in the United States. First one home wins.</p>
   <canvas id="titleArt" style="width:100%;height:190px;border-radius:14px;background:#111"></canvas>
   <div class="route" id="routeList"></div>
   <div class="how"><b>How to drive</b>
@@ -132,6 +142,10 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red);touch-action:pa
   <h2>Choose your car</h2>
   <p class="lead">The 2026 Formula One grid.</p>
   <div class="grid" id="carGrid"></div>
+  <div id="wheelPick" hidden>
+    <div class="head"><svg id="wheelPrev" viewBox="-100 -100 200 200"></svg><div><div class="t" style="font-weight:700;font-size:19px">Steering wheel colour</div><div class="lead" id="wheelName" style="font-size:15px"></div></div></div>
+    <div class="swatches" id="swatches"></div>
+  </div>
   <div class="spacer"></div>
   <div class="row"><button class="big ghost" data-back="sTitle">Back</button><button class="big" id="bCar" disabled>Next</button></div>
 </div></section>
@@ -153,7 +167,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red);touch-action:pa
   <p class="lead">Your car never goes slower than its slowest speed once the race starts, and never faster than its fastest speed. The computer cars race inside the same range.</p>
   <div class="slider"><label>Slowest speed <output id="oMin"></output></label><input type="range" id="rMin" min="40" max="200" step="5" value="80"></div>
   <div class="slider"><label>Fastest speed <output id="oMax"></output></label><input type="range" id="rMax" min="150" max="370" step="5" value="320"></div>
-  <label class="toggle"><span><b>Automatic gears</b><br><span class="s" style="color:var(--dim);font-size:14px">Easier: the car shifts for you.</span></span><input type="checkbox" id="auto"></label>
+  <label class="toggle"><span><b>Auto-drive</b><br><span class="s" style="color:var(--dim);font-size:14px">The car speeds up and slows down by itself. You still steer with the wheel.</span></span><input type="checkbox" id="autodrive"></label>
+  <label class="toggle" id="autoGearRow"><span><b>Automatic gears</b><br><span class="s" style="color:var(--dim);font-size:14px">Easier: the car shifts for you.</span></span><input type="checkbox" id="auto"></label>
   <div class="how" id="summary"></div>
   <div class="spacer"></div>
   <div class="row"><button class="big ghost" data-back="sDrv">Back</button><button class="big" id="bGo" style="background:var(--go);box-shadow:0 4px 0 #0a6b30">RACE!</button></div>
@@ -166,23 +181,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red);touch-action:pa
   <button id="mute" aria-label="Sound">🔊</button>
   <div id="ctl">
     <div id="wheelZone">
-      <svg id="wheel" viewBox="-100 -100 200 200" aria-label="Steering wheel">
-        <defs>
-          <radialGradient id="rim" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#3a3f4b"/><stop offset="1" stop-color="#14161b"/></radialGradient>
-          <linearGradient id="hub" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d323d"/><stop offset="1" stop-color="#0f1115"/></linearGradient>
-        </defs>
-        <circle r="94" fill="none" stroke="#000" stroke-width="14"/>
-        <circle r="90" fill="none" stroke="url(#rim)" stroke-width="16"/>
-        <circle r="90" fill="none" stroke="#555b68" stroke-width="1.5" stroke-dasharray="3 7"/>
-        <path d="M-12-98h24v18h-24z" fill="#e10600"/>
-        <path d="M-84 6 L-30 14 L-22 34 L22 34 L30 14 L84 6 L84 -6 L30 -6 L-30 -6 L-84 -6Z" fill="#1c1f26" stroke="#000" stroke-width="2"/>
-        <path d="M-14 30 L-10 84 L10 84 L14 30Z" fill="#1c1f26" stroke="#000" stroke-width="2"/>
-        <rect x="-38" y="-30" width="76" height="62" rx="16" fill="url(#hub)" stroke="#000" stroke-width="2"/>
-        <rect x="-26" y="-20" width="52" height="20" rx="4" fill="#0a2a14" stroke="#19c25a" stroke-width="1"/>
-        <text id="wheelSpd" x="0" y="-5" fill="#4cf088" font-size="13" font-weight="900" text-anchor="middle" font-family="Titillium Web,Arial">0</text>
-        <circle cx="-22" cy="16" r="6" fill="#e10600"/><circle cx="22" cy="16" r="6" fill="#ffc83d"/>
-        <circle cx="0" cy="18" r="5" fill="#2f80ed"/>
-      </svg>
+      <svg id="wheel" viewBox="-100 -100 200 200" aria-label="Steering wheel"></svg>
     </div>
     <div id="right">
       <div id="gear"><button id="gUp" aria-label="Gear up">▲</button><div id="gearN">1</div><div id="gearL">GEAR</div><button id="gDn" aria-label="Gear down">▼</button></div>
@@ -248,16 +247,59 @@ const ROUTE = [
   {name:'India',flag:'🇮🇳',sky:['#ee8a2a','#ffe3a6'],grass:['#c9a74b','#bc9a41'],road:['#64605a','#5e5a54'],rumble:['#ff9933','#138808'],hill:'#b48a3e',mount:'#d0a26a',lm:'taj',spr:['palm','tree','temple','palm'],curvy:.5,hilly:.3},
   {name:'Mongolia',flag:'🇲🇳',sky:['#2c7fe8','#d9f1ff'],grass:['#a9c46b','#9cb760'],road:['#6a655c','#645f56'],rumble:['#c4272f','#ffd900'],hill:'#8aa35a',mount:'#a3a88a',lm:'steppe',spr:['yurt','rock','yurt','horse'],curvy:.3,hilly:1},
   {name:'Russia',flag:'🇷🇺',sky:['#7b92b4','#eef2f7'],grass:['#eef2f6','#dfe6ee'],road:['#55585f','#505359'],rumble:['#d52b1e','#ffffff'],hill:'#c9d3de',mount:'#a9b6c6',lm:'onion',spr:['birch','snowpine','birch','snowpine'],curvy:.8,hilly:.4},
+  {name:'Finland',flag:'🇫🇮',sky:['#3f7fc8','#e3f1ff'],grass:['#3c7a45','#336d3c'],road:['#55585d','#505358'],rumble:['#002f6c','#ffffff'],hill:'#2e5f3a',mount:'#7e9cb8',lm:'helsinki',spr:['pine','birch','redhouse','pine'],curvy:.7,hilly:.4},
+  {name:'Sweden',flag:'🇸🇪',sky:['#2f74c4','#dcefff'],grass:['#4a8a42','#40793a'],road:['#56595e','#515459'],rumble:['#006aa7','#fecc02'],hill:'#3a6e36',mount:'#88a3bd',lm:'stockholm',spr:['redhouse','pine','birch','pine'],curvy:.6,hilly:.5},
+  {name:'Norway',flag:'🇳🇴',sky:['#2c66b0','#d4ebff'],grass:['#3f7448','#376840'],road:['#525559','#4d5054'],rumble:['#ba0c2f','#ffffff'],hill:'#33603d',mount:'#5d7590',lm:'fjord',spr:['snowpine','redhouse','pine','rock'],curvy:.9,hilly:.9},
   {name:'Germany',flag:'🇩🇪',sky:['#4776b5','#d2e4f4'],grass:['#4c8a3d','#427b35'],road:['#4f5257','#4a4d52'],rumble:['#dd0000','#ffce00'],hill:'#3e6d36',mount:'#6e8aa0',lm:'gate',spr:['pine','house','pine','pine'],curvy:.3,hilly:.4},
+  {name:'Ukraine',flag:'🇺🇦',sky:['#2f7fe0','#d8eeff'],grass:['#e3bd2c','#d6ae22'],road:['#5a5a5d','#545457'],rumble:['#0057b7','#ffd700'],hill:'#b9a03a',mount:'#9db0c4',lm:'lavra',spr:['sunflower','sunflower','poplar','house'],curvy:.4,hilly:.3},
+  {name:'Greece',flag:'🇬🇷',sky:['#0f8fe8','#c9efff'],grass:['#c9b983','#bdac75'],road:['#625f5a','#5c5954'],rumble:['#0d5eaf','#ffffff'],hill:'#a59866',mount:'#3a86c8',lm:'parthenon',spr:['greekhouse','olive','cypress','olive'],curvy:.8,hilly:.6},
+  {name:'Italy',flag:'🇮🇹',sky:['#3a8ae0','#fbe3bf'],grass:['#8aa850','#7e9b47'],road:['#5d5c5a','#575654'],rumble:['#009246','#ce2b37'],hill:'#768f46',mount:'#a9a6a0',lm:'colosseum',spr:['cypress','poplar','house','olive'],curvy:.7,hilly:.6},
   {name:'France',flag:'🇫🇷',sky:['#4d8fe2','#f8dce9'],grass:['#7ea04b','#9a80c4'],road:['#5c5c62','#56565c'],rumble:['#0055a4','#ffffff'],hill:'#6f8f4a',mount:'#93a7c9',lm:'eiffel',spr:['poplar','lavender','house','poplar'],curvy:.7,hilly:.5},
+  {name:'Spain',flag:'🇪🇸',sky:['#2a8de0','#ffe8b0'],grass:['#d0a85a','#c39b4e'],road:['#635e57','#5d5851'],rumble:['#aa151b','#f1bf00'],hill:'#b98d47',mount:'#c9a47a',lm:'sagrada',spr:['windmill','olive','whitehouse','olive'],curvy:.5,hilly:.5},
   {name:'Portugal',flag:'🇵🇹',sky:['#1c9ce2','#ccf2ff'],grass:['#cbb97b','#beac6e'],road:['#5f5d59','#595753'],rumble:['#046a38','#da291c'],hill:'#b8a26a',mount:'#3b8fc4',lm:'belem',spr:['palm','whitehouse','lighthouse','palm'],curvy:.8,hilly:.6},
+  {name:'Argentina',flag:'🇦🇷',sky:['#4fa3e8','#e6f4ff'],grass:['#9cbc5e','#90af53'],road:['#5b5a57','#555451'],rumble:['#74acdf','#ffffff'],hill:'#7f9c4c',mount:'#9aa9bf',lm:'obelisk',spr:['cow','tree','horse','cow'],curvy:.3,hilly:.2},
+  {name:'Peru',flag:'🇵🇪',sky:['#2a78d6','#d6ecff'],grass:['#8a9e55','#7e914b'],road:['#605b55','#5a554f'],rumble:['#d91023','#ffffff'],hill:'#6c7d40',mount:'#6f7a63',lm:'machu',spr:['llama','rock','cactus','llama'],curvy:.9,hilly:1},
+  {name:'Colombia',flag:'🇨🇴',sky:['#1f8fdc','#d2f2ff'],grass:['#3e9a45','#358a3c'],road:['#5c5d60','#56575a'],rumble:['#fcd116','#003893'],hill:'#2d7a3a',mount:'#4c8a62',lm:'monserrate',spr:['coffee','palm','colorhouse','coffee'],curvy:.8,hilly:.8},
   {name:'Canada',flag:'🇨🇦',sky:['#2f6db8','#d8edff'],grass:['#3e7a49','#356f3f'],road:['#55585d','#505358'],rumble:['#d80621','#ffffff'],hill:'#2f6a3e',mount:'#b9c8da',lm:'cn',spr:['pine','maple','pine','maple'],curvy:.8,hilly:.7},
   {name:'United States',flag:'🇺🇸',sky:['#2e6fd0','#a9d6ff'],grass:['#8fb35a','#82a64f'],road:['#5a5d63','#55585e'],rumble:['#e10600','#ffffff'],hill:'#6f8f55',mount:'#8c9db5',lm:'usa',spr:['building','billboard','building','tree'],curvy:.5,hilly:.3,home:true},
 ];
+const NCOUNTRIES=ROUTE.length-2;
 
 // ================= STATE / SETUP UI =================
 const $=id=>document.getElementById(id);
-const cfg = {car:null, driver:null, min:80, max:320, auto:false};
+const cfg = {car:null, driver:null, min:80, max:320, auto:false, autodrive:false, wheel:'silver'};
+const WHEELS={
+  rainbow:{label:'Rainbow'},
+  brown:{label:'Brown',st:['#a8703f','#6b3e1e','#3e220f','#7d4a24']},
+  wooden:{label:'Wooden',st:['#d9a066','#a3652e','#c88a4a','#7a4520','#b97a3c'],grain:true},
+  gold:{label:'Gold',st:['#fff4b0','#e0b12a','#8a6508','#f5d76e']},
+  silver:{label:'Silver',st:['#ffffff','#c3c9d1','#6e757e','#e3e7ec']},
+  red:{label:'Red',st:['#ff6a5a','#e10600','#7a0300'],mark:'#ffd400'},
+  orange:{label:'Orange',st:['#ffb766','#ff8000','#8a4300']},
+  green:{label:'Green',st:['#6be89a','#19a54a','#0b5a28']},
+  yellow:{label:'Yellow',st:['#fff38a','#ffd400','#9a7d00']},
+  blue:{label:'Blue',st:['#7ab8ff','#1f6fe0','#0b3780']},
+};
+// Builds the steering wheel SVG body; p = unique id prefix, spd = include the speed display
+function wheelSVG(k,p,spd){
+  const w=WHEELS[k]||WHEELS.silver; let defs=`<linearGradient id="${p}hub" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d323d"/><stop offset="1" stop-color="#0f1115"/></linearGradient>`, rim;
+  if(k==='rainbow'){ const f=n=>n.toFixed(2);
+    rim=Array.from({length:12},(_,i)=>{const a0=(i/12-.25)*2*Math.PI,a1=((i+1)/12-.25)*2*Math.PI+.02;return `<path d="M${f(90*Math.cos(a0))} ${f(90*Math.sin(a0))}A90 90 0 0 1 ${f(90*Math.cos(a1))} ${f(90*Math.sin(a1))}" stroke="hsl(${i*30},92%,55%)" stroke-width="16" fill="none"/>`}).join('');
+  } else {
+    defs+=`<linearGradient id="${p}rim" x1="0" y1="0" x2="1" y2="1">${w.st.map((c,i)=>`<stop offset="${(i/(w.st.length-1)).toFixed(2)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+    rim=`<circle r="90" fill="none" stroke="url(#${p}rim)" stroke-width="16"/>`;
+    if(w.grain) rim+=[84,88,92,96].map((r,i)=>`<circle r="${r}" fill="none" stroke="#4a2a10" stroke-opacity=".45" stroke-width="1" stroke-dasharray="${18+i*5} ${6+i*3} ${7+i} ${11-i}"/>`).join('');
+  }
+  return `<defs>${defs}</defs><circle r="94" fill="none" stroke="#000" stroke-width="14"/>${rim}
+    <circle r="90" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="1.5" stroke-dasharray="3 7"/>
+    <path d="M-12-98h24v18h-24z" fill="${w.mark||'#e10600'}"/>
+    <path d="M-84 6 L-30 14 L-22 34 L22 34 L30 14 L84 6 L84 -6 L30 -6 L-30 -6 L-84 -6Z" fill="#1c1f26" stroke="#000" stroke-width="2"/>
+    <path d="M-14 30 L-10 84 L10 84 L14 30Z" fill="#1c1f26" stroke="#000" stroke-width="2"/>
+    <rect x="-38" y="-30" width="76" height="62" rx="16" fill="url(#${p}hub)" stroke="#000" stroke-width="2"/>
+    <rect x="-26" y="-20" width="52" height="20" rx="4" fill="#0a2a14" stroke="#19c25a" stroke-width="1"/>
+    ${spd?'<text id="wheelSpd" x="0" y="-5" fill="#4cf088" font-size="13" font-weight="900" text-anchor="middle" font-family="Titillium Web,Arial">0</text>':''}
+    <circle cx="-22" cy="16" r="6" fill="#e10600"/><circle cx="22" cy="16" r="6" fill="#ffc83d"/><circle cx="0" cy="18" r="5" fill="#2f80ed"/>`;
+}
 try{Object.assign(cfg, JSON.parse(localStorage.getItem('f1wr')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('f1wr',JSON.stringify(cfg))}catch(e){}};
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id)); if(id!=='game') stopLoop();}
@@ -280,7 +322,13 @@ function paintCards(){
   });
 }
 const selCard=(gridId,attr,val)=>document.querySelectorAll(`#${gridId} .card`).forEach(b=>b.classList.toggle('sel',b.dataset[attr]===val));
-$('carGrid').onclick=e=>{const b=e.target.closest('.card'); if(!b) return; cfg.car=b.dataset.car; selCard('carGrid','car',cfg.car); $('bCar').disabled=false; save();};
+$('carGrid').onclick=e=>{const b=e.target.closest('.card'); if(!b) return; cfg.car=b.dataset.car; selCard('carGrid','car',cfg.car); $('bCar').disabled=false; save(); showWheelPick(true);};
+$('swatches').innerHTML=Object.keys(WHEELS).map(k=>`<button class="sw" data-w="${k}" aria-label="${WHEELS[k].label} wheel"><svg viewBox="-100 -100 200 200">${wheelSVG(k,'s'+k)}</svg>${WHEELS[k].label}</button>`).join('');
+function setWheel(k){ if(!WHEELS[k]) k='silver'; cfg.wheel=k; save(); $('wheelPrev').innerHTML=wheelSVG(k,'pv');
+  $('wheelName').textContent=`${WHEELS[k].label} wheel for your ${(TEAMS[cfg.car]||{}).team||''} ${(TEAMS[cfg.car]||{}).car||''}`;
+  document.querySelectorAll('.sw').forEach(b=>b.classList.toggle('sel',b.dataset.w===k)); }
+$('swatches').onclick=e=>{const b=e.target.closest('.sw'); if(b) setWheel(b.dataset.w);};
+function showWheelPick(scroll){ const wp=$('wheelPick'), first=wp.hidden; wp.hidden=false; setWheel(cfg.wheel); if(first&&scroll) wp.scrollIntoView({behavior:'smooth',block:'nearest'}); }
 $('bCar').onclick=()=>show('sDrv');
 
 $('drvGrid').innerHTML = DRIVERS.map((d,i)=>{const t=TEAMS[d.team];return `<button class="card drv" data-drv="${d.code}"><div class="num" style="background:${t.c1};border:3px solid ${t.c2}">${d.num}</div><div><div class="t">${d.flag} ${d.name}</div><div class="s">P${i+1} in 2026 · ${t.team}</div></div></button>`}).join('');
@@ -290,17 +338,18 @@ $('bDrv').onclick=()=>{show('sSpd'); syncSpeeds();};
 function syncSpeeds(src){
   let mn=+$('rMin').value, mx=+$('rMax').value;
   if(mx<mn+60){ if(src==='min') mx=Math.min(370,mn+60); else mn=Math.max(40,mx-60); if(mx<mn+60) mn=mx-60; }
-  $('rMin').value=mn; $('rMax').value=mx; cfg.min=mn; cfg.max=mx; cfg.auto=$('auto').checked; save();
+  $('rMin').value=mn; $('rMax').value=mx; cfg.min=mn; cfg.max=mx; cfg.auto=$('auto').checked; cfg.autodrive=$('autodrive').checked; save();
+  $('autoGearRow').classList.toggle('off',cfg.autodrive); $('auto').disabled=cfg.autodrive;
   $('oMin').innerHTML=`${mn} <small>km/h</small>`; $('oMax').innerHTML=`${mx} <small>km/h</small>`;
   const d=DRIVERS.find(x=>x.code===cfg.driver)||DRIVERS[0], t=TEAMS[cfg.car]||TEAMS.mercedes;
-  $('summary').innerHTML=`<b>Your entry</b><br>${d.flag} ${d.name} in the ${t.team} ${t.car}<br>${mn}–${mx} km/h · ${cfg.auto?'automatic':'manual'} gears`;
+  $('summary').innerHTML=`<b>Your entry</b><br>${d.flag} ${d.name} in the ${t.team} ${t.car}<br>${(WHEELS[cfg.wheel]||WHEELS.silver).label} steering wheel<br>${mn}–${mx} km/h · ${cfg.autodrive?'auto-drive on (you steer, the car controls its speed)':(cfg.auto?'automatic':'manual')+' gears'}`;
 }
-$('rMin').oninput=()=>syncSpeeds('min'); $('rMax').oninput=()=>syncSpeeds('max'); $('auto').onchange=()=>syncSpeeds();
+$('rMin').oninput=()=>syncSpeeds('min'); $('rMax').oninput=()=>syncSpeeds('max'); $('auto').onchange=()=>syncSpeeds(); $('autodrive').onchange=()=>syncSpeeds();
 $('bGo').onclick=()=>{unlockAudio(); startRace();};
 
 // restore previous picks
-$('rMin').value=cfg.min; $('rMax').value=cfg.max; $('auto').checked=!!cfg.auto;
-if(cfg.car&&TEAMS[cfg.car]){selCard('carGrid','car',cfg.car);$('bCar').disabled=false}else cfg.car=null;
+$('rMin').value=cfg.min; $('rMax').value=cfg.max; $('auto').checked=!!cfg.auto; $('autodrive').checked=!!cfg.autodrive;
+if(cfg.car&&TEAMS[cfg.car]){selCard('carGrid','car',cfg.car);$('bCar').disabled=false;showWheelPick(false)}else cfg.car=null;
 if(cfg.driver&&DRIVERS.some(d=>d.code===cfg.driver)){selCard('drvGrid','drv',cfg.driver);$('bDrv').disabled=false}else cfg.driver=null;
 new MutationObserver(()=>{ if($('sCar').classList.contains('on')) paintCards(); if($('sTitle').classList.contains('on')) paintTitle(); }).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
 
@@ -354,8 +403,8 @@ function paintTitle(){
   const c=cv.getContext('2d'); c.scale(d,d); const W=r.width,H=r.height, hz=H*.5;
   const g=c.createLinearGradient(0,0,0,hz); g.addColorStop(0,'#e8642a'); g.addColorStop(1,'#ffd28a'); c.fillStyle=g; c.fillRect(0,0,W,hz);
   c.fillStyle='#fff3'; c.beginPath(); c.arc(W*.78,hz*.55,hz*.32,0,7); c.fill();
-  const lms=['usa','taipei','wall','mosque','taj','steppe','onion','gate','eiffel','belem','cn'];
-  c.save(); c.globalAlpha=.55; lms.forEach((k,i)=>drawLandmark(c,k,(i+.5)*W/lms.length,hz,H*.0042,'#5a2b1c')); c.restore();
+  const lms=[...new Set(ROUTE.map(r=>r.lm))];
+  c.save(); c.globalAlpha=.55; lms.forEach((k,i)=>drawLandmark(c,k,(i+.5)*W/lms.length,hz-(i%2)*H*.03,H*.0042*Math.min(1,W/lms.length/34),'#5a2b1c')); c.restore();
   c.fillStyle='#3d6b35'; c.fillRect(0,hz,W,H-hz);
   c.fillStyle='#55585e'; c.beginPath(); c.moveTo(W*.47,hz); c.lineTo(W*.53,hz); c.lineTo(W*1.05,H); c.lineTo(-W*.05,H); c.fill();
   c.fillStyle='#fff'; for(let i=0;i<5;i++){const t=i/5,t2=(i+.5)/5; c.beginPath(); c.moveTo(W/2-1-t*3,hz+t*t*(H-hz)); c.lineTo(W/2+1+t*3,hz+t*t*(H-hz)); c.lineTo(W/2+1+t2*3,hz+t2*t2*(H-hz)); c.lineTo(W/2-1-t2*3,hz+t2*t2*(H-hz)); c.fill();}
@@ -404,6 +453,38 @@ function drawLandmark(c,k,x,y,s,col){
   case 'belem':
     R(-14,-56,28,56); R(-18,-60,36,6); R(-9,-74,18,14); for(const a of[-16,14]){c.beginPath(); c.arc(a+1,-62,4,Math.PI,0); c.fill();}
     R(-40,-20,26,20); c.beginPath(); c.moveTo(-6,-74); c.lineTo(6,-74); c.lineTo(0,-82); c.fill(); break;
+  case 'lavra': // golden-domed bell tower and church
+    R(-40,-30,50,30); R(-34,-44,38,14); for(const [a,r] of[[-24,9],[-6,7]]){c.beginPath(); c.moveTo(a-r,-44); c.quadraticCurveTo(a-r,-44-r*1.8,a,-44-r*2.4); c.quadraticCurveTo(a+r,-44-r*1.8,a+r,-44); c.fill(); R(a-1,-44-r*3.2,2,r*.9);}
+    R(20,-80,20,80); R(23,-100,14,20); c.beginPath(); c.moveTo(22,-100); c.quadraticCurveTo(22,-112,30,-118); c.quadraticCurveTo(38,-112,38,-100); c.fill(); R(29,-128,2,10); break;
+  case 'helsinki': // white cathedral, green dome
+    R(-40,-30,80,30); R(-20,-46,40,16); c.beginPath(); c.arc(0,-46,16,Math.PI,0); c.fill(); R(-2,-70,4,10);
+    for(const a of[-32,32]){R(a-5,-44,10,14); c.beginPath(); c.arc(a,-44,6,Math.PI,0); c.fill();} R(-30,-10,60,10); break;
+  case 'stockholm': // city hall tower with three crowns, on water
+    R(-56,-26,70,26); R(10,-92,22,92); R(8,-98,26,6); c.beginPath(); c.moveTo(12,-98); c.lineTo(30,-98); c.lineTo(21,-112); c.fill();
+    for(let i=0;i<3;i++){c.beginPath(); c.arc(16+i*5,-116,2.2,0,7); c.fill();} R(-80,-2,160,4); break;
+  case 'fjord': // steep cliffs dropping to water
+    c.beginPath(); c.moveTo(-100,0); c.lineTo(-90,-80); c.lineTo(-70,-96); c.lineTo(-50,-70); c.lineTo(-30,-20); c.lineTo(-20,0); c.fill();
+    c.beginPath(); c.moveTo(10,0); c.lineTo(24,-60); c.lineTo(44,-100); c.lineTo(64,-84); c.lineTo(86,-50); c.lineTo(100,0); c.fill();
+    c.globalAlpha*=.5; R(-20,-4,30,4); c.globalAlpha*=2; break;
+  case 'parthenon':
+    R(-50,-8,100,8); R(-46,-12,92,4); for(let i=0;i<8;i++) R(-42+i*11.5,-42,5,30); R(-48,-48,96,6); c.beginPath(); c.moveTo(-50,-48); c.lineTo(50,-48); c.lineTo(0,-62); c.fill();
+    c.globalAlpha*=.6; c.beginPath(); c.moveTo(-90,0); c.quadraticCurveTo(0,-14,90,0); c.fill(); c.globalAlpha/=.6; break;
+  case 'colosseum':
+    c.beginPath(); c.moveTo(-50,0); c.lineTo(-50,-46); c.quadraticCurveTo(0,-56,50,-40); c.lineTo(50,0); c.fill();
+    c.save(); c.globalCompositeOperation='destination-out'; for(let r=0;r<3;r++) for(let i=0;i<9;i++){c.beginPath(); c.ellipse(-42+i*10.5,-8-r*14,3,4.5,0,0,7); c.fill();} c.restore(); break;
+  case 'sagrada':
+    for(const [a,h] of[[-30,80],[-18,96],[-6,110],[8,104],[20,92],[32,74]]){c.beginPath(); c.moveTo(a-5,0); c.lineTo(a-4,-h); c.quadraticCurveTo(a,-h-14,a+4,-h); c.lineTo(a+5,0); c.fill(); c.beginPath(); c.arc(a,-h-14,2.5,0,7); c.fill();}
+    R(-40,-30,80,30); break;
+  case 'obelisk':
+    c.beginPath(); c.moveTo(-6,0); c.lineTo(-4,-100); c.lineTo(0,-110); c.lineTo(4,-100); c.lineTo(6,0); c.fill(); R(-60,-2,120,2);
+    c.globalAlpha*=.6; c.beginPath(); c.moveTo(-100,0); c.lineTo(-70,-40); c.lineTo(-50,-26); c.lineTo(-30,-48); c.lineTo(-14,0); c.fill(); c.globalAlpha/=.6; break;
+  case 'machu': // peak + terraces
+    c.beginPath(); c.moveTo(-10,0); c.lineTo(10,-60); c.quadraticCurveTo(22,-94,36,-70); c.lineTo(60,-24); c.lineTo(80,0); c.fill();
+    c.beginPath(); c.moveTo(-90,0); c.lineTo(-60,-30); c.lineTo(-20,-30); c.lineTo(0,0); c.fill();
+    for(let i=0;i<4;i++) R(-80+i*8,-8-i*6,60-i*14,3); break;
+  case 'monserrate': // mountain with a white church on top
+    c.beginPath(); c.moveTo(-90,0); c.lineTo(-30,-70); c.lineTo(0,-84); c.lineTo(30,-66); c.lineTo(90,0); c.fill();
+    R(-8,-98,16,14); c.beginPath(); c.moveTo(-9,-98); c.lineTo(0,-108); c.lineTo(9,-98); c.fill(); R(-1,-116,2,8); break;
   case 'cn':
     c.beginPath(); c.moveTo(-5,0); c.lineTo(-2,-90); c.lineTo(2,-90); c.lineTo(5,0); c.fill(); c.beginPath(); c.ellipse(0,-88,10,6,0,0,7); c.fill(); R(-1,-136,2,48);
     c.beginPath(); c.moveTo(-80,0); c.lineTo(-56,-40); c.lineTo(-40,-24); c.lineTo(-24,-50); c.lineTo(-6,0); c.fill(); c.beginPath(); c.moveTo(14,0); c.lineTo(40,-44); c.lineTo(60,-28); c.lineTo(84,0); c.fill(); break;
@@ -412,7 +493,8 @@ function drawLandmark(c,k,x,y,s,col){
 }
 
 // ================= ROADSIDE SPRITES (world units; s = px per unit) =================
-const SPR_W={tree:900,pine:800,snowpine:800,palm:900,cactus:500,building:1800,house:1300,whitehouse:1300,yurt:1300,birch:600,cypress:450,lavender:1100,poplar:500,maple:950,billboard:1900,lantern:300,rock:700,pagoda:1200,temple:1300,horse:700,lighthouse:500,bush:800};
+const SPR_W={tree:900,pine:800,snowpine:800,palm:900,cactus:500,building:1800,house:1300,whitehouse:1300,yurt:1300,birch:600,cypress:450,lavender:1100,poplar:500,maple:950,billboard:1900,lantern:300,rock:700,pagoda:1200,temple:1300,horse:700,lighthouse:500,bush:800,sunflower:500,olive:900,windmill:1300,llama:600,redhouse:1300,greekhouse:1300,cow:900,coffee:700,colorhouse:1300};
+let R_=null;
 function drawSprite(c,sp,x,y,s,sideSign){
   const k=sp.type, v=sp.v; c.save(); c.translate(x,y); c.scale(s,s);
   const R=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(a,b,w,h)};
@@ -431,6 +513,20 @@ function drawSprite(c,sp,x,y,s,sideSign){
   case 'cactus': R(-80,-1000,160,1000,'#3f8a46'); R(-260,-650,100,300,'#3f8a46'); R(-260,-450,200,100,'#3f8a46'); R(160,-800,100,300,'#3f8a46'); R(80,-600,180,100,'#3f8a46'); break;
   case 'building': { const h=2600+v*2600, col=['#7c8ea6','#a3a9b4','#5f6b7c','#c2b8a3'][Math.floor(v*4)];
     R(-900,-h,1800,h,col); c.fillStyle='rgba(255,255,230,.65)'; for(let yy=-h+200;yy<-300;yy+=380) for(let xx=-720;xx<700;xx+=360) c.fillRect(xx,yy,200,220); break;}
+  case 'sunflower': for(let i=-1;i<=1;i++){ R(i*170-15,-700-i*60,30,700+i*60,'#3e7a2a'); E(i*170,-720-i*60,110,110,'#f6c400'); E(i*170,-720-i*60,50,50,'#5a3a12'); } E(-80,-350,100,40,'#4e8c33'); break;
+  case 'olive': R(-60,-450,120,450,'#6b5a45'); E(0,-650,440,260,'#7f9258'); E(-160,-760,200,120,'#93a66a'); break;
+  case 'windmill': c.fillStyle='#f4f1ea'; c.beginPath(); c.moveTo(-420,0); c.lineTo(-300,-1300); c.lineTo(300,-1300); c.lineTo(420,0); c.fill();
+    T([-340,-1300,340,-1300,0,-1600],'#3a3a3a'); R(-90,-350,180,350,'#5a3a22');
+    c.save(); c.translate(0,-1250); c.rotate(v*3+((R_ && R_.t)||0)*1.5); for(let i=0;i<4;i++){c.rotate(Math.PI/2); R(-30,0,60,900,'#6b4a2b'); R(30,200,200,650,'#e9e2cf');} c.restore(); break;
+  case 'llama': R(-260,-560,520,240,'#efe6d2'); for(const a of[-230,-110,110,200]) R(a,-330,60,330,'#e0d4ba'); R(200,-1000,120,480,'#efe6d2'); E(280,-1000,130,80,'#efe6d2'); T([240,-1060,270,-1060,250,-1160],'#efe6d2'); R(-280,-600,80,140,'#c4272f'); break;
+  case 'cow': R(-380,-650,760,320,'#f8f8f4'); E(-120,-520,120,90,'#222'); E(170,-580,90,70,'#222'); for(const a of[-340,-180,180,300]) R(a,-340,60,340,'#ddd'); E(420,-640,140,110,'#f8f8f4'); E(470,-600,60,40,'#f2b8b8'); break;
+  case 'coffee': E(0,-320,330,330,'#2c7a34'); E(-110,-420,170,140,'#3f9a45'); for(let i=0;i<9;i++) E(Math.cos(i*2.1)*230,-330+Math.sin(i*1.7)*200,28,28,'#c62828'); break;
+  case 'redhouse': R(-600,-700,1200,700,'#a32a22'); T([-720,-700,720,-700,0,-1150],'#2b2b2b'); R(-610,-700,30,700,'#fff'); R(580,-700,30,700,'#fff');
+    R(-140,-420,280,420,'#fff'); R(-460,-560,220,200,'#fff'); R(-440,-540,180,160,'#9fd0ff'); R(240,-560,220,200,'#fff'); R(260,-540,180,160,'#9fd0ff'); break;
+  case 'greekhouse': R(-600,-800,1200,800,'#ffffff');
+    if(v>.45){ c.fillStyle='#1565c0'; c.beginPath(); c.arc(0,-800,300,Math.PI,0); c.fill(); R(-20,-1180,40,90,'#fff'); R(-60,-1150,120,25,'#fff'); }
+    R(-140,-430,280,430,'#1565c0'); R(-460,-600,170,170,'#1565c0'); R(290,-600,170,170,'#1565c0'); R(-620,-830,1240,40,'#e9e4da'); break;
+  case 'colorhouse': { const col=['#f4a300','#e94e77','#2ab7ca','#8bc34a'][Math.floor(v*4)]; R(-600,-750,1200,750,col); R(-640,-790,1280,60,'#7a3b2a'); R(-140,-450,280,450,'#5a3a22'); R(-470,-600,220,220,'#fff'); R(250,-600,220,220,'#fff'); break; }
   case 'house': case 'whitehouse': R(-600,-700,1200,700,k==='whitehouse'?'#f6f2ea':'#d9c7a6'); T([-720,-700,720,-700,0,-1200],k==='whitehouse'?'#c8532e':'#7a3b2a');
     R(-140,-420,280,420,'#5a3a22'); R(-480,-560,220,200,'#9fd0ff'); R(260,-560,220,200,'#9fd0ff'); break;
   case 'yurt': c.fillStyle='#f4efe4'; c.beginPath(); c.moveTo(-650,0); c.lineTo(-650,-450); c.quadraticCurveTo(0,-1000,650,-450); c.lineTo(650,0); c.fill();
@@ -464,7 +560,7 @@ function buildTrack(){
     for(let n=0;n<hd;n++) add(curve,easeInOut(sy,ty,(e+n)/tot),leg);
     for(let n=0;n<l;n++) add(easeInOut(curve,0,n/l),easeInOut(sy,ty,(e+hd+n)/tot),leg);};
   ROUTE.forEach((c,leg)=>{
-    const len = leg===0?160:leg===ROUTE.length-1?300:600, st=segs.length; legStarts.push(st);
+    const len = leg===0?160:leg===ROUTE.length-1?300:440, st=segs.length; legStarts.push(st);
     road(0,leg===0?50:30,0,0,lastY(),leg);
     while(segs.length-st < len-90){
       const L=20+Math.floor(r()*30), cv=(r()<.5?-1:1)*[0,1.5,3,4.5][Math.floor(r()*4)]*(r()<c.curvy?1:0);
@@ -534,9 +630,10 @@ function startRace(){
   const player={me:true,drv:me,team,helmet:'#ffffff',x:0,d:-1500,kmh:0,fin:null};
   cars.push(player);
   R={state:'lights',t:0,raceT:0,lights:0,greenAt:4.6+Math.random()*1.2,jump:false,jumpHold:0,started:false,
-     minK,maxK,auto:cfg.auto,gear:1,boost:0,wheel:0,steer:0,cars,player,leg:0,prevLeg:0,blend:1,msg:[],bump:0,slip:0,
+     minK,maxK,auto:cfg.auto||cfg.autodrive,autodrive:!!cfg.autodrive,gear:1,boost:0,wheel:0,steer:0,cars,player,leg:0,prevLeg:0,blend:1,msg:[],bump:0,slip:0,
      sky:0,offroad:false,brake:false,finishT:0,taps:0};
-  wheel.angle=0; wheel.id=null; setGearUI(); $('go').classList.add('wait');
+  R_=R; wheel.angle=0; wheel.id=null; setGearUI(); $('wheel').innerHTML=wheelSVG(cfg.wheel,'g',true);
+  $('go').classList.add('wait'); $('go').classList.remove('auto'); $('go').textContent=R.autodrive?'AUTO':'GO';
   $('pauseBox').classList.remove('on');
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
   stopLoop(); last=performance.now(); raf=requestAnimationFrame(loop);
@@ -559,6 +656,7 @@ wz.addEventListener('pointerup',relW); wz.addEventListener('pointercancel',relW)
 
 function flash(el){el.classList.add('hit'); setTimeout(()=>el.classList.remove('hit'),90);}
 function pressGo(){ if(!R) return; flash($('go'));
+  if(R.autodrive){ if(R.state==='race'&&!R.msg.some(m=>m.text.startsWith('Auto'))) say('Auto-drive: just steer!','#7cc4ff',1.2); return; }
   if(R.state==='lights'){ if(!R.jump && R.t>0.3){R.jump=true; say('JUMP START! Wait for green','#ff5050',2.2); beep(150,.3,.1);} return; }
   if(R.state!=='race'||R.player.fin) return;
   if(!R.started){R.started=true;}
@@ -597,8 +695,8 @@ function update(dt){
   if(R.state==='lights'){
     const n=Math.min(5,Math.floor((R.t-0.6)/0.8)+1);
     if(n>R.lights && R.t>=0.6){R.lights=n; beep(440,.18,.07);}
-    if(R.t>=R.greenAt){R.state='race'; R.raceT=0; $('go').classList.remove('wait'); beep(880,.45,.1);
-      say(R.jump?'Penalty: hold 2 seconds':'GREEN! TAP GO!',R.jump?'#ff5050':'#4cf088',1.6); if(R.jump) R.jumpHold=2;}
+    if(R.t>=R.greenAt){R.state='race'; R.raceT=0; $('go').classList.remove('wait'); if(R.autodrive) $('go').classList.add('auto'); beep(880,.45,.1);
+      say(R.jump?'Penalty: hold 2 seconds':R.autodrive?'GREEN! STEER!':'GREEN! TAP GO!',R.jump?'#ff5050':'#4cf088',1.6); if(R.jump) R.jumpHold=2;}
     engineSound(.15,true); return;
   }
   if(R.state==='race'||R.state==='finishing') R.raceT+=dt;
@@ -609,7 +707,14 @@ function update(dt){
   if(R.jumpHold>0) R.jumpHold-=dt;
   R.boost*=Math.pow(.82,dt); // tapping fades
   if(P.fin){ R.boost=0; }
+  if(R.autodrive && !R.started && R.raceT>.35) R.started=true;
   let target = !R.started||R.jumpHold>0 ? 0 : (P.fin? R.minK : R.minK+range*Math.pow(R.boost,.75));
+  if(R.autodrive && R.started && !P.fin){
+    // cruise near the top of the range, ease off for corners and for a slower car right ahead
+    target=R.minK+range*.88; target*=1-Math.min(.14,Math.abs(seg.curve)*.028);
+    for(const c of R.cars){ if(c===P) continue; const g=c.d-P.d; if(g>0&&g<1500&&Math.abs(c.x-P.x)<.38) target=Math.min(target,Math.max(R.minK,c.kmh-(g<CARLEN*1.6?15:0))); }
+    R.boost=(target-R.minK)/range;
+  }
   // slipstream
   R.slip=0;
   for(const c of R.cars){ if(c===P) continue; const gap=c.d-P.d; if(gap>CARLEN&&gap<2600&&Math.abs(c.x-P.x)<.3&&P.kmh>R.minK){R.slip=1;break;} }
@@ -809,7 +914,7 @@ function hud(){
   // tap meter
   if(R.state==='race'&&R.started&&!P.fin){ const mw=Math.min(W*.5,220), mx=W/2-mw/2, my=VH-44; ctx.fillStyle='rgba(0,0,0,.5)'; rr(ctx,mx,my,mw,10,5); ctx.fill();
     ctx.fillStyle=R.slip?'#47c7fc':'#19c25a'; rr(ctx,mx,my,Math.max(10,mw*R.boost),10,5); ctx.fill();
-    ctx.fillStyle='#fff'; ctx.font='700 11px Titillium Web,Arial'; ctx.textAlign='center'; ctx.fillText(R.slip?'SLIPSTREAM':'TAP GO FASTER',W/2,my-4); }
+    ctx.fillStyle='#fff'; ctx.font='700 11px Titillium Web,Arial'; ctx.textAlign='center'; ctx.fillText(R.slip?'SLIPSTREAM':R.autodrive?'AUTO-DRIVE · STEER TO PASS':'TAP GO FASTER',W/2,my-4); }
   $('wheelSpd').textContent=Math.round(P.kmh);
   $('wheel').style.transform=`rotate(${wheel.angle}rad)`;
 }
@@ -826,7 +931,7 @@ function showResults(){
   for(const c of R.cars) if(!c.fin) c.fin=R.raceT+(trackLen-c.d)/Math.max(1,c.kmh*40);
   const order=[...R.cars].sort((a,b)=>a.fin-b.fin), win=order[0].fin, me=order.indexOf(P)+1;
   $('resTitle').textContent= me===1?'🏆 You win the World Race!':`You finished P${me}`;
-  $('resSub').textContent= me===1?`${P.drv.name} is first back to the starting line after racing through 11 countries.`:`${order[0].drv.name} got back to the starting line first. Tap GO faster and use the slipstream to catch them.`;
+  $('resSub').textContent= me===1?`${P.drv.name} is first back to the starting line after racing through ${NCOUNTRIES} countries.`:`${order[0].drv.name} got back to the starting line first. ${R.autodrive?'Steer around slower cars so auto-drive can keep its speed, and use the slipstream.':'Tap GO faster and use the slipstream to catch them.'}`;
   $('resList').innerHTML=order.map((c,i)=>`<div class="res${c===P?' me':''}"><div class="p">${['🥇','🥈','🥉'][i]||i+1}</div><div class="n">${c.drv.flag} ${c.drv.name}${c===P?' (you)':''}<small>${c.team.team} ${c.team.car}</small></div><div class="tm">${i?'+'+(c.fin-win).toFixed(2)+'s':fmt(c.fin)}</div></div>`).join('');
   show('sRes');
 }
